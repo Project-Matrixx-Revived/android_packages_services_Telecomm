@@ -1837,12 +1837,12 @@ public class InCallController extends CallsManagerListenerBase implements
 
         if ((oldState == CallState.RINGING || oldState == CallState.DIALING) &&
                 (newState == CallState.ACTIVE || newState == CallState.ANSWERED)) {
-            boolean vibrateOnConnect = Settings.System.getIntForUser(mContext.getContentResolver(),
-                Settings.System.VIBRATE_ON_CONNECT, 0, UserHandle.USER_CURRENT) == 1;
+            boolean vibrateOnConnect = Settings.System.getInt(mContext.getContentResolver(),
+                "vibrate_on_connect", 0) == 1;
             if (vibrateOnConnect) vibrate(100, 200, 0);
         } else if (oldState == CallState.ACTIVE && newState == CallState.DISCONNECTED) {
-            boolean vibrateOnDisconnect = Settings.System.getIntForUser(mContext.getContentResolver(),
-                Settings.System.VIBRATE_ON_DISCONNECT, 0, UserHandle.USER_CURRENT) == 1;
+            boolean vibrateOnDisconnect = Settings.System.getInt(mContext.getContentResolver(),
+                "vibrate_on_disconnect", 0) == 1;
             if (vibrateOnDisconnect) vibrate(100, 200, 0);
         }
 

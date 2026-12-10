@@ -58,7 +58,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.telecom.LogUtils.EventTimer;
 import com.android.server.telecom.flags.FeatureFlags;
 
-import lineageos.providers.LineageSettings;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -515,8 +514,8 @@ public class Ringer {
                     mSystemSettingsUtil.isRingVibrationEnabled(userContext),
                     mAudioManager.getRingerMode(), isVibratorEnabled);
 
-            final int torchMode = Settings.System.getIntForUser(mContext.getContentResolver(),
-                Settings.System.FLASHLIGHT_ON_CALL, 0, UserHandle.USER_CURRENT);
+            final int torchMode = Settings.System.getInt(mContext.getContentResolver(),
+                "flashlight_on_call", 0);
             boolean shouldBlinkTorch = false;
             if (torchMode != 0) {
                 switch (torchMode) {
@@ -535,9 +534,8 @@ public class Ringer {
                 }
             }
 
-            boolean ignoreDND = Settings.System.getIntForUser(mContext.getContentResolver(),
-                    Settings.System.FLASHLIGHT_ON_CALL_IGNORE_DND, 0,
-                    UserHandle.USER_CURRENT) == 1;
+            boolean ignoreDND = Settings.System.getInt(mContext.getContentResolver(),
+                    "flashlight_on_call_ignore_dnd", 0) == 1;
             if (!ignoreDND && shouldBlinkTorch) { // respect DND
                 int zenMode = Settings.Global.getInt(mContext.getContentResolver(),
                         Settings.Global.ZEN_MODE, Settings.Global.ZEN_MODE_OFF);
@@ -587,12 +585,12 @@ public class Ringer {
                     if (DEBUG_RINGER) {
                         Log.i(this, "Create ringer with custom vibration effect");
                     }
-                    if (LineageSettings.System.getInt(mContext.getContentResolver(),
-                            LineageSettings.System.INCREASING_RING, 0) != 0) {
-                        float startVolume = LineageSettings.System.getFloat(mContext.getContentResolver(),
-                                LineageSettings.System.INCREASING_RING_START_VOLUME, 0.1f);
-                        int rampUpTime = LineageSettings.System.getInt(mContext.getContentResolver(),
-                                LineageSettings.System.INCREASING_RING_RAMP_UP_TIME, 20);
+                    if (lineageGetInt(mContext.getContentResolver(),
+                            "increasing_ring", 0) != 0) {
+                        float startVolume = lineageGetFloat(mContext.getContentResolver(),
+                                "increasing_ring_start_vol", 0.1f);
+                        int rampUpTime = lineageGetInt(mContext.getContentResolver(),
+                                "increasing_ring_ramp_up_time", 20);
                         mVolumeShaperConfig =
                                 new VolumeShaper.Configuration.Builder()
                                         .setDuration(rampUpTime * 1000)
@@ -820,8 +818,8 @@ public class Ringer {
 
         stopRinging();
 
-        if (Settings.System.getIntForUser(mContext.getContentResolver(),
-                Settings.System.VIBRATE_ON_CALLWAITING, 0, UserHandle.USER_CURRENT) == 1) {
+        if (Settings.System.getInt(mContext.getContentResolver(),
+                "vibrate_on_callwaiting", 0) == 1) {
             vibrate(200, 300, 500);
         }
 
@@ -1158,8 +1156,8 @@ public class Ringer {
 
     private void updateVibrationPattern() {
         if (mContext.getResources().getBoolean(R.bool.use_simple_vibration_pattern)) {
-            final int pattern = Settings.System.getIntForUser(mContext.getContentResolver(),
-                Settings.System.RINGTONE_VIBRATION_PATTERN, 0, UserHandle.USER_CURRENT);
+            final int pattern = Settings.System.getInt(mContext.getContentResolver(),
+                "ringtone_vibration_pattern", 0);
             switch (pattern) {
                 case 1:
                     mDefaultVibrationEffect = mVibrationEffectProxy.createWaveform(DZZZ_DA_VIBRATION_PATTERN,
@@ -1178,10 +1176,9 @@ public class Ringer {
                         SEVEN_ELEMENTS_VIBRATION_AMPLITUDE, REPEAT_SIMPLE_VIBRATION_AT);
                     break;
                 case 5:
-                    String customVibValue = Settings.System.getStringForUser(
+                    String customVibValue = Settings.System.getString(
                             mContext.getContentResolver(),
-                            Settings.System.CUSTOM_RINGTONE_VIBRATION_PATTERN,
-                            UserHandle.USER_CURRENT);
+                            Settings.System.CUSTOM_RINGTONE_VIBRATION_PATTERN);
                     String[] customVib = new String[3];
                     if (customVibValue != null && !customVibValue.equals("")) {
                         customVib = customVibValue.split(",", 3);
@@ -1222,8 +1219,8 @@ public class Ringer {
         public TorchToggler() {
             cameraManager = (CameraManager) mContext.getSystemService(Context.CAMERA_SERVICE);
             hasFlash = mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH);
-            duration = 500 / Settings.System.getIntForUser(mContext.getContentResolver(),
-                    Settings.System.FLASHLIGHT_ON_CALL_RATE, 1, UserHandle.USER_CURRENT);
+            duration = 500 / Settings.System.getInt(mContext.getContentResolver(),
+                    "flashlight_on_call_rate", 1);
         }
 
         @Override
@@ -1280,5 +1277,25 @@ public class Ringer {
             mVibrator.vibrate(
                 VibrationEffect.createWaveform(pattern, -1), VIBRATION_INCALL_ATTRIBUTES);
         }
+    }
+
+    private static String lineageSystemGet(android.content.ContentResolver cr, String key) {
+        try {
+            android.os.Bundle b = cr.call(android.net.Uri.parse("content://lineagesettings"),
+                    "GET_system", key, null);
+            return b != null ? b.getString("value") : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static int lineageGetInt(android.content.ContentResolver cr, String key, int def) {
+        String v = lineageSystemGet(cr, key);
+        try { return v == null ? def : Integer.parseInt(v); } catch (NumberFormatException e) { return def; }
+    }
+
+    private static float lineageGetFloat(android.content.ContentResolver cr, String key, float def) {
+        String v = lineageSystemGet(cr, key);
+        try { return v == null ? def : Float.parseFloat(v); } catch (NumberFormatException e) { return def; }
     }
 }
