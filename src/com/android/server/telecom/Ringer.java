@@ -538,8 +538,8 @@ public class Ringer {
                     "flashlight_on_call_ignore_dnd", 0) == 1;
             if (!ignoreDND && shouldBlinkTorch) { // respect DND
                 int zenMode = Settings.Global.getInt(mContext.getContentResolver(),
-                        Settings.Global.ZEN_MODE, Settings.Global.ZEN_MODE_OFF);
-                shouldBlinkTorch = zenMode == Settings.Global.ZEN_MODE_OFF;
+                        "zen_mode", 0 /* ZEN_MODE_OFF */);
+                shouldBlinkTorch = zenMode == 0 /* ZEN_MODE_OFF */;
             }
 
             if (shouldBlinkTorch) {
@@ -1178,7 +1178,7 @@ public class Ringer {
                 case 5:
                     String customVibValue = Settings.System.getString(
                             mContext.getContentResolver(),
-                            Settings.System.CUSTOM_RINGTONE_VIBRATION_PATTERN);
+                            "custom_ringtone_vibration_pattern");
                     String[] customVib = new String[3];
                     if (customVibValue != null && !customVibValue.equals("")) {
                         customVib = customVibValue.split(",", 3);
